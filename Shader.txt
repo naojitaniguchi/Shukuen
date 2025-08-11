@@ -1,0 +1,226 @@
+// "祝宴" - Rivers of Language and Memory
+// Inspired by Wen Yuju's novel about identity, migration, and the flow of languages across generations
+
+float hash(float n) {
+    return fract(sin(n) * 43758.5453);
+}
+
+float hash2(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float noise(vec2 p) {
+    vec2 ip = floor(p);
+    vec2 u = fract(p);
+    u = u * u * (3.0 - 2.0 * u);
+    
+    float res = mix(
+        mix(hash(ip.x + ip.y * 57.0), hash(ip.x + 1.0 + ip.y * 57.0), u.x),
+        mix(hash(ip.x + (ip.y + 1.0) * 57.0), hash(ip.x + 1.0 + (ip.y + 1.0) * 57.0), u.x),
+        u.y);
+    return res * res;
+}
+
+float fbm(vec2 p) {
+    float f = 0.0;
+    float w = 0.5;
+    for (int i = 0; i < 5; i++) {
+        f += w * noise(p);
+        p *= 2.0;
+        w *= 0.5;
+    }
+    return f;
+}
+
+// River flow simulation - representing the flow of history and migration
+vec2 riverFlow(vec2 p, float time) {
+    float flow = fbm(p * 0.5 + time * 0.1);
+    return vec2(flow * 0.3, sin(p.x * 0.5 + time * 0.2) * 0.1);
+}
+
+// Language particles - floating characters representing different languages
+float languageParticles(vec2 p, float time) {
+    vec2 grid = floor(p * 8.0);
+    vec2 f = fract(p * 8.0);
+    
+    float particles = 0.0;
+    for (int i = -1; i <= 1; i++) {
+        for (int j = -1; j <= 1; j++) {
+            vec2 neighbor = vec2(float(i), float(j));
+            float hashVal = hash2(grid + neighbor);
+            vec2 point = 0.5 + 0.5 * vec2(sin(time * 0.5 + 6.2831 * hashVal), cos(time * 0.7 + 6.2831 * hashVal));
+            vec2 diff = neighbor + point - f;
+            float d = length(diff);
+            
+            // Different language "weights" - representing Chinese, Taiwanese, Japanese
+            float langWeight = hash2(grid + vec2(float(i * 3 + j), 157.0));
+            if (langWeight < 0.33) {
+                particles += 0.8 * smoothstep(0.2, 0.0, d); // Chinese characters - heavier
+            } else if (langWeight < 0.66) {
+                particles += 0.6 * smoothstep(0.15, 0.0, d); // Taiwanese - flowing
+            } else {
+                particles += 0.4 * smoothstep(0.1, 0.0, d); // Japanese - delicate
+            }
+        }
+    }
+    return particles;
+}
+
+// Bridge connections - representing family bonds across cultures
+float bridges(vec2 p, float time) {
+    float bridge = 0.0;
+    
+    // Horizontal bridges - connecting past and future
+    for (int i = 0; i < 3; i++) {
+        float y = 0.3 + float(i) * 0.2;
+        float wave = sin(p.x * 2.0 + time * 0.3 + float(i)) * 0.05;
+        float d = abs(p.y - y - wave);
+        bridge += 0.3 * smoothstep(0.02, 0.0, d);
+    }
+    
+    return bridge;
+}
+
+// City lights - Taiwan, Shanghai, Tokyo
+vec3 cityLights(vec2 p, float time) {
+    vec3 lights = vec3(0.0);
+    
+    // Tamsui/Bali lights - warm orange (Taiwan)
+    if (p.y < 0.4) {
+        float twLights = fbm(p * 10.0 + time * 0.1);
+        lights += vec3(1.0, 0.6, 0.2) * twLights * 0.5;
+    }
+    
+    // Bund lights - cool blue (Shanghai)
+    else if (p.y < 0.7) {
+        float shLights = fbm(p * 15.0 + time * 0.15);
+        lights += vec3(0.2, 0.6, 1.0) * shLights * 0.6;
+    }
+    
+    // Tokyo lights - mixed warm/cool (Japan)
+    else {
+        float jpLights = fbm(p * 12.0 + time * 0.12);
+        lights += vec3(0.8, 0.8, 1.0) * jpLights * 0.4;
+    }
+    
+    return lights;
+}
+
+// Main river - the central metaphor
+float mainRiver(vec2 p, float time) {
+    vec2 flow = riverFlow(p, time);
+    p += flow;
+    
+    // River width varies to show historical changes
+    float width = 0.15 + 0.1 * sin(p.x * 0.8 + time * 0.1);
+    float riverCenter = 0.5 + sin(p.x * 0.3 + time * 0.05) * 0.1;
+    
+    float d = abs(p.y - riverCenter);
+    float river = smoothstep(width, width * 0.5, d);
+    
+    // River reflections - showing the connection between past and present
+    float reflection = river * (0.5 + 0.5 * sin(p.x * 10.0 + time));
+    
+    return river + reflection * 0.3;
+}
+
+// Family constellation - representing the family dynamics
+float familyStars(vec2 p, float time) {
+    float stars = 0.0;
+    
+    // Parents constellation
+    vec2 parent1 = vec2(0.3, 0.7) + 0.02 * sin(time * 0.2);
+    vec2 parent2 = vec2(0.4, 0.7) + 0.02 * cos(time * 0.2);
+    
+    // Daughters constellation - one slightly more distant (representing the coming out story)
+    vec2 daughter1 = vec2(0.35, 0.6) + 0.03 * sin(time * 0.3);
+    vec2 daughter2 = vec2(0.45, 0.55) + 0.03 * cos(time * 0.25); // More distant
+    
+    stars += 0.5 * smoothstep(0.02, 0.0, length(p - parent1));
+    stars += 0.5 * smoothstep(0.02, 0.0, length(p - parent2));
+    stars += 0.4 * smoothstep(0.015, 0.0, length(p - daughter1));
+    stars += 0.4 * smoothstep(0.015, 0.0, length(p - daughter2));
+    
+    // Connection lines - family bonds
+    float connection1 = 0.0;
+    float connection2 = 0.0;
+    
+    // Simple line connections between family members
+    vec2 line1 = parent2 - parent1;
+    vec2 line2 = daughter1 - parent1;
+    
+    if (length(line1) > 0.0) {
+        vec2 proj1 = parent1 + clamp(dot(p - parent1, line1) / dot(line1, line1), 0.0, 1.0) * line1;
+        connection1 = smoothstep(0.005, 0.0, length(p - proj1));
+    }
+    
+    if (length(line2) > 0.0) {
+        vec2 proj2 = parent1 + clamp(dot(p - parent1, line2) / dot(line2, line2), 0.0, 1.0) * line2;
+        connection2 = smoothstep(0.003, 0.0, length(p - proj2));
+    }
+    
+    return stars + (connection1 + connection2) * 0.2;
+}
+
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+    vec2 uv = fragCoord / iResolution.xy;
+    float time = iTime;
+    
+    // Background gradient - representing the emotional journey
+    vec3 bg = mix(
+        vec3(0.1, 0.05, 0.2),  // Deep night blue (uncertainty)
+        vec3(0.2, 0.1, 0.3),   // Purple (identity search)
+        uv.y
+    );
+    
+    // Add the main river
+    float river = mainRiver(uv, time);
+    vec3 riverColor = vec3(0.1, 0.3, 0.6) * river;
+    
+    // City lights on both sides
+    vec3 lights = cityLights(uv, time);
+    
+    // Language particles floating
+    float particles = languageParticles(uv, time);
+    vec3 particleColor = vec3(1.0, 0.8, 0.4) * particles * 0.3;
+    
+    // Bridges connecting different parts
+    float bridgePattern = bridges(uv, time);
+    vec3 bridgeColor = vec3(0.6, 0.4, 0.2) * bridgePattern;
+    
+    // Family constellation
+    float family = familyStars(uv, time);
+    vec3 familyColor = vec3(1.0, 1.0, 0.8) * family;
+    
+    // Memory waves - representing the flow of memories across generations
+    float memoryWave = sin(uv.x * 8.0 + time * 0.5) * sin(uv.y * 12.0 + time * 0.3);
+    memoryWave = smoothstep(0.7, 1.0, memoryWave) * 0.1;
+    
+    // Combine all elements
+    vec3 color = bg;
+    color += riverColor * 1.5;
+    color += lights;
+    color += particleColor;
+    color += bridgeColor;
+    color += familyColor;
+    color += vec3(0.3, 0.2, 0.4) * memoryWave;
+    
+    // Add some atmospheric fog
+    float fog = fbm(uv * 3.0 + time * 0.1) * 0.1;
+    color = mix(color, vec3(0.4, 0.3, 0.5), fog);
+    
+    // Color grading for emotional tone
+    color = pow(color, vec3(0.9)); // Slightly desaturated
+    color *= 1.2; // Brighten
+    
+    fragColor = vec4(color, 1.0);
+}
+
+// This shader represents:
+// - The flowing river as the central metaphor for migration and history
+// - Language particles representing Chinese, Taiwanese, and Japanese
+// - City lights for Tamsui, Shanghai Bund, and Tokyo
+// - Family constellation showing connections and distances
+// - Bridges representing the bonds that connect across cultures
+// - Memory waves flowing through time
+// - The emotional journey from uncertainty to acceptance
